@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AF GROUP — Sistem Manajemen Gudang</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --surface2: #1a1e29;
+  --surface3: #212636;
+  --border: #2a3045;
+  --border2: #364060;
+  --gold: #c9a84c;
+  --gold2: #e8c97a;
+  --gold-dim: rgba(201,168,76,0.12);
+  --gold-glow: rgba(201,168,76,0.25);
+  --text: #e8eaf2;
+  --text2: #9aa0b8;
+  --text3: #5f6780;
+  --green: #3ecf8e;
+  --green-dim: rgba(62,207,142,0.12);
+  --red: #f66;
+  --red-dim: rgba(255,102,102,0.12);
+  --blue: #5b9cf6;
+  --blue-dim: rgba(91,156,246,0.12);
+  --orange: #f8a14b;
+  --orange-dim: rgba(248,161,75,0.12);
+  --purple: #a78bfa;
+  --radius: 10px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── LOGIN ─── */
+#loginScreen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  position: relative;
+}
+#loginScreen::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 70%);
+  pointer-events:none;
+}
+#loginScreen::after {
+  content:'';
+  position:absolute;
+  top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 48px 44px;
+  width: 420px;
+  position: relative;
+  box-shadow: 0 0 60px rgba(201,168,76,0.06), var(--shadow);
+}
+.login-logo {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.login-logo .brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: -1px;
+  color: var(--gold2);
+}
+.login-logo .sub {
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-top: 4px;
+}
+.login-logo .dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: var(--gold);
+  border-radius: 50%;
+  margin: 12px auto;
+}
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: all .2s;
+}
+.form-group input:focus, .form-group select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+.form-group select option { background: var(--surface2); }
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold), #a8742a);
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px;
+  color: #0d0f14;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 8px;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--gold-glow); }
+.login-hint {
+  font-size: 12px;
+  color: var(--text3);
+  text-align: center;
+  margin-top: 20px;
+  line-height: 1.8;
+}
+.login-hint span { color: var(--gold); font-family:'DM Mono',monospace; }
+
+/* ─── APP LAYOUT ─── */
+#app { display:none; min-height:100vh; display:none; flex-direction:row; }
+#app.active { display:flex; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top:0; left:0; bottom:0;
+  z-index: 100;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo .brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--gold2);
+  letter-spacing: -0.5px;
+}
+.sidebar-logo .sub {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-top: 2px;
+}
+.sidebar-user {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), #a8742a);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0d0f14;
+  flex-shrink: 0;
+}
+.user-info .name { font-size: 13px; font-weight: 600; color: var(--text); }
+.user-info .role {
+  font-size: 10px;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.sidebar-nav { flex:1; padding: 12px 0; overflow-y:auto; }
+.nav-section {
+  padding: 8px 20px 4px;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 500;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: all .15s;
+  position: relative;
+  color: var(--text2);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+.nav-item.active {
+  color: var(--gold2);
+  background: var(--gold-dim);
+}
+.nav-item.active::before {
+  content:'';
+  position:absolute;
+  left:0; top:0; bottom:0;
+  width:3px;
+  background: var(--gold);
+  border-radius: 0 2px 2px 0;
+}
+.nav-icon { font-size: 16px; width:20px; text-align:center; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+.btn-logout {
+  width:100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  color: var(--text3);
+  font-family:'DM Sans',sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+/* MAIN */
+.main-content {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+  background: var(--bg);
+}
+.topbar {
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  position: sticky;
+  top:0;
+  z-index: 50;
+}
+.topbar-title { font-family:'Syne',sans-serif; font-size:20px; font-weight:700; }
+.topbar-actions { display:flex; gap:10px; align-items:center; }
+.btn-sm {
+  padding: 9px 18px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all .15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-gold { background: var(--gold); color: #0d0f14; font-weight: 700; }
+.btn-gold:hover { background: var(--gold2); }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+.page-content { padding: 28px 32px; }
+
+/* ─── CARDS ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s;
+}
+.stat-card:hover { border-color: var(--border2); }
+.stat-card::before {
+  content:'';
+  position:absolute;
+  top:0; right:0;
+  width:60px; height:60px;
+  border-radius: 0 12px 0 60px;
+  opacity: 0.12;
+}
+.stat-card.gold::before { background: var(--gold); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.red::before { background: var(--red); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-label { font-size: 11px; letter-spacing: 1.5px; text-transform:uppercase; color: var(--text3); margin-bottom: 10px; }
+.stat-value { font-family:'Syne',sans-serif; font-size:30px; font-weight:800; line-height:1; }
+.stat-value.gold { color: var(--gold2); }
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+.stat-value.blue { color: var(--blue); }
+.stat-sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+/* ─── TABLES ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; }
+.card-body { padding: 0; }
+.table-wrap { overflow-x: auto; }
+table { width:100%; border-collapse:collapse; }
+thead th {
+  padding: 12px 18px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 600;
+  text-align: left;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td {
+  padding: 13px 18px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green { background: var(--green-dim); color: var(--green); }
+.badge-red { background: var(--red-dim); color: var(--red); }
+.badge-gold { background: var(--gold-dim); color: var(--gold2); }
+.badge-blue { background: var(--blue-dim); color: var(--blue); }
+.badge-orange { background: var(--orange-dim); color: var(--orange); }
+.badge-purple { background: rgba(167,139,250,0.12); color: var(--purple); }
+
+.mono { font-family:'DM Mono',monospace; font-size:12px; color: var(--text2); }
+
+/* ─── BARCODE ─── */
+.barcode-display {
+  background: white;
+  border-radius: 6px;
+  padding: 6px 8px 4px;
+  display: inline-block;
+}
+.barcode-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 28px;
+}
+.bar {
+  background: #111;
+  width: 2px;
+  border-radius: 1px;
+}
+.barcode-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 8px;
+  color: #111;
+  text-align: center;
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+
+/* ─── SEARCH & FILTER ─── */
+.filter-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.search-box {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+.search-box input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px 10px 38px;
+  color: var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-size: 13px;
+  outline:none;
+  transition: all .2s;
+}
+.search-box input:focus { border-color: var(--gold); }
+.search-box .icon {
+  position:absolute;
+  left:13px; top:50%;
+  transform:translateY(-50%);
+  color: var(--text3);
+  font-size: 14px;
+}
+.filter-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-size: 13px;
+  outline:none;
+  cursor: pointer;
+}
+.filter-select:focus { border-color: var(--gold); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  width: 560px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal-header {
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-title { font-family:'Syne',sans-serif; font-weight:700; font-size:17px; }
+.modal-close {
+  background:none; border:none;
+  color: var(--text3);
+  font-size:20px;
+  cursor:pointer;
+  transition: color .15s;
+  line-height:1;
+}
+.modal-close:hover { color: var(--red); }
+.modal-body { padding: 24px 26px; }
+.modal-footer {
+  padding: 18px 26px;
+  border-top: 1px solid var(--border);
+  display:flex;
+  gap:10px;
+  justify-content:flex-end;
+}
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-group textarea {
+  width:100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  color: var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;
+  outline:none;
+  resize:vertical;
+  min-height:80px;
+  transition: all .2s;
+}
+.form-group textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+.radio-group { display:flex; gap:12px; flex-wrap:wrap; }
+.radio-opt {
+  flex:1;
+  min-width:120px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  cursor:pointer;
+  transition: all .2s;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+}
+.radio-opt:hover { border-color: var(--border2); }
+.radio-opt input { display:none; }
+.radio-opt.selected { border-color: var(--gold); background: var(--gold-dim); color: var(--gold2); }
+.radio-dot {
+  width:14px; height:14px;
+  border-radius:50%;
+  border: 2px solid var(--border2);
+  transition: all .2s;
+  flex-shrink:0;
+}
+.radio-opt.selected .radio-dot { border-color:var(--gold); background:var(--gold); }
+
+/* ─── TABS ─── */
+.tabs { display:flex; gap:0; border-bottom: 1px solid var(--border); margin-bottom:24px; }
+.tab {
+  padding: 12px 20px;
+  font-size:13.5px;
+  font-weight:500;
+  cursor:pointer;
+  color: var(--text3);
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--gold2); border-bottom-color: var(--gold); }
+
+/* ─── GRID 2COL ─── */
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+/* ─── ACTIVITY LOG ─── */
+.activity-item {
+  display:flex;
+  gap:14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom:none; }
+.activity-dot {
+  width:34px; height:34px;
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px;
+  flex-shrink:0;
+}
+.activity-info .title { font-size:13.5px; font-weight:500; }
+.activity-info .meta { font-size:12px; color: var(--text3); margin-top:3px; }
+.activity-time { font-size:11px; color: var(--text3); margin-left:auto; white-space:nowrap; }
+
+/* ─── STOCK LEVEL ─── */
+.stock-bar-wrap { margin-top:4px; }
+.stock-bar-bg { background: var(--surface3); border-radius:4px; height:5px; }
+.stock-bar-fill { height:5px; border-radius:4px; }
+
+/* ─── RESPONSIVE ─── */
+.page { display:none; }
+.page.active { display:block; }
+
+/* ─── ACCESS DENIED ─── */
+.access-denied {
+  text-align:center;
+  padding: 80px 40px;
+}
+.access-denied .icon { font-size:48px; margin-bottom:16px; }
+.access-denied h3 { font-family:'Syne',sans-serif; font-size:20px; margin-bottom:8px; color: var(--red); }
+.access-denied p { color: var(--text3); font-size:14px; }
+
+/* ─── USERS PAGE ─── */
+.user-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  transition: border-color .2s;
+}
+.user-card:hover { border-color: var(--border2); }
+.user-card-avatar {
+  width:48px; height:48px;
+  border-radius:50%;
+  background: linear-gradient(135deg, var(--gold), #a8742a);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Syne',sans-serif;
+  font-weight:800;
+  font-size:18px;
+  color:#0d0f14;
+  flex-shrink:0;
+}
+.user-card-info .name { font-weight:600; font-size:15px; }
+.user-card-info .role { font-size:12px; color: var(--text3); margin-top:2px; }
+.user-card-info .email { font-size:11px; color: var(--text3); font-family:'DM Mono',monospace; margin-top:4px; }
+.user-card-actions { margin-left:auto; display:flex; gap:8px; }
+
+/* Notification dot */
+.notif-dot {
+  width:8px; height:8px;
+  background: var(--red);
+  border-radius:50%;
+  display:inline-block;
+  margin-left:4px;
+  vertical-align: middle;
+}
+
+/* Progress ring */
+.kpi-ring {
+  position:relative;
+  width:70px; height:70px;
+}
+.kpi-ring svg { transform: rotate(-90deg); }
+.kpi-ring .label {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:'Syne',sans-serif;
+  font-weight:800;
+  font-size:14px;
+}
+
+.divider { height:1px; background: var(--border); margin:20px 0; }
+
+/* empty state */
+.empty { text-align:center; padding:48px; color: var(--text3); font-size:14px; }
+.empty .ico { font-size:36px; margin-bottom:10px; }
+
+.tooltip {
+  position:relative;
+  cursor:help;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:4px; }
+
+/* print barcode */
+@media print {
+  .sidebar, .topbar, .btn-gold, .btn-outline, .btn-sm, .modal-overlay { display:none!important; }
+  .main-content { margin-left:0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="brand">AF GROUP</div>
+      <div class="sub">Warehouse Management System</div>
+      <div class="dot"></div>
+    </div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Masukkan username..." value="admin">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••" value="admin123">
+    </div>
+    <div class="form-group">
+      <label>Login Sebagai</label>
+      <select id="loginRole">
+        <option value="admin">Admin / Manager</option>
+        <option value="gudang">Kepala Gudang</option>
+        <option value="staff">Staff Gudang</option>
+        <option value="project">Manajer Proyek</option>
+        <option value="viewer">Viewer (Read Only)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">MASUK SISTEM</button>
+    <div class="login-hint">
+      Demo: <span>admin</span> / <span>admin123</span><br>
+      Pilih role untuk melihat perbedaan akses
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">AF GROUP</div>
+      <div class="sub">Manajemen Gudang</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sideUserAvatar">A</div>
+      <div class="user-info">
+        <div class="name" id="sideUserName">Admin</div>
+        <div class="role" id="sideUserRole">Administrator</div>
+      </div>
+    </div>
+    <div class="sidebar-nav" id="sideNav">
+      <!-- dynamically built -->
+    </div>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="doLogout()">⟵ &nbsp;Keluar</button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <!-- topbar -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-actions" id="topbarActions"></div>
+    </div>
+
+    <div class="page-content">
+      <!-- DASHBOARD -->
+      <div class="page" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card gold">
+            <div class="stat-label">Total Material</div>
+            <div class="stat-value gold" id="statTotal">0</div>
+            <div class="stat-sub">Jenis material terdaftar</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Stok Tersedia</div>
+            <div class="stat-value green" id="statOk">0</div>
+            <div class="stat-sub">Material stok aman</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">Stok Menipis</div>
+            <div class="stat-value red" id="statLow">0</div>
+            <div class="stat-sub">Perlu restock segera</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Proyek Aktif</div>
+            <div class="stat-value blue" id="statProj">0</div>
+            <div class="stat-sub">Sedang berjalan</div>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 Transaksi Terbaru</div>
+            </div>
+            <div class="card-body">
+              <div style="padding:16px 22px" id="dashActivity">
+                <div class="empty"><div class="ico">📋</div>Belum ada transaksi</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🏗️ Status Proyek</div>
+            </div>
+            <div class="card-body">
+              <div style="padding:16px 22px" id="dashProjects">
+                <div class="empty"><div class="ico">🏗️</div>Belum ada proyek</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚠️ Stok Kritis — Perlu Perhatian</div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Barcode</th>
+                    <th>Nama Material</th>
+                    <th>Kategori</th>
+                    <th>Stok Saat Ini</th>
+                    <th>Min Stok</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashLowTable">
+                  <tr><td colspan="6" class="empty">Semua stok aman ✓</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STOK MATERIAL -->
+      <div class="page" id="page-stok">
+        <div class="filter-row">
+          <div class="search-box">
+            <span class="icon">🔍</span>
+            <input type="text" placeholder="Cari nama, barcode, kategori..." oninput="filterStok(this.value)">
+          </div>
+          <select class="filter-select" onchange="filterStokKategori(this.value)" id="stokKatFilter">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select class="filter-select" onchange="filterStokStatus(this.value)">
+            <option value="">Semua Status</option>
+            <option value="ok">Stok Aman</option>
+            <option value="low">Stok Menipis</option>
+            <option value="empty">Habis</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📦 Daftar Material & Stok</div>
+            <div style="font-size:12px;color:var(--text3)" id="stokCount">0 material</div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Barcode</th>
+                    <th>Nama Material</th>
+                    <th>Kategori</th>
+                    <th>Satuan</th>
+                    <th>Stok</th>
+                    <th>Min Stok</th>
+                    <th>Lokasi</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="stokTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARANG MASUK -->
+      <div class="page" id="page-masuk">
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab('masukTab','tab-masukAll',this)">Semua</div>
+          <div class="tab" onclick="switchTab('masukTab','tab-masukBeli',this)">Pembelian Baru</div>
+          <div class="tab" onclick="switchTab('masukTab','tab-masukSisa',this)">Sisa Proyek</div>
+        </div>
+        <div id="masukTab">
+          <div id="tab-masukAll" class="tab-pane active">
+            <div class="filter-row">
+              <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" placeholder="Cari material, supplier, PO..." oninput="filterMasuk(this.value)">
+              </div>
+              <select class="filter-select" onchange="filterMasukTipe(this.value)">
+                <option value="">Semua Tipe</option>
+                <option value="Pembelian">Pembelian Baru</option>
+                <option value="Sisa Proyek">Sisa Proyek</option>
+              </select>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📥 Riwayat Barang Masuk</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>No. Transaksi</th>
+                      <th>Tanggal</th>
+                      <th>Tipe</th>
+                      <th>Material</th>
+                      <th>Jumlah</th>
+                      <th>Supplier / Proyek Asal</th>
+                      <th>No. PO / Ref</th>
+                      <th>Dicatat Oleh</th>
+                      <th>Catatan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="masukTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="tab-masukBeli" class="tab-pane" style="display:none">
+            <div class="card">
+              <div class="card-header"><div class="card-title">🛒 Pembelian Baru</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Tanggal</th><th>Material</th><th>Jumlah</th><th>Supplier</th><th>No. PO</th><th>Dicatat Oleh</th></tr>
+                  </thead>
+                  <tbody id="masukBeliTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="tab-masukSisa" class="tab-pane" style="display:none">
+            <div class="card">
+              <div class="card-header"><div class="card-title">♻️ Sisa Proyek Dikembalikan</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Tanggal</th><th>Material</th><th>Jumlah</th><th>Dari Proyek</th><th>Tukang</th><th>Dicatat Oleh</th></tr>
+                  </thead>
+                  <tbody id="masukSisaTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARANG KELUAR -->
+      <div class="page" id="page-keluar">
+        <div class="filter-row">
+          <div class="search-box">
+            <span class="icon">🔍</span>
+            <input type="text" placeholder="Cari material, proyek, tukang..." oninput="filterKeluar(this.value)">
+          </div>
+          <select class="filter-select" id="keluarProjFilter" onchange="filterKeluarProj(this.value)">
+            <option value="">Semua Proyek</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📤 Riwayat Barang Keluar</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. Transaksi</th>
+                  <th>Tanggal</th>
+                  <th>Material</th>
+                  <th>Jumlah</th>
+                  <th>Proyek Tujuan</th>
+                  <th>Tukang / Pekerja</th>
+                  <th>Dicatat Oleh</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="keluarTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROYEK -->
+      <div class="page" id="page-proyek">
+        <div class="filter-row">
+          <div class="search-box">
+            <span class="icon">🔍</span>
+            <input type="text" placeholder="Cari nama proyek, lokasi, PIC..." oninput="filterProyek(this.value)">
+          </div>
+          <select class="filter-select" onchange="filterProyekStatus(this.value)">
+            <option value="">Semua Status</option>
+            <option value="Aktif">Aktif</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Ditunda">Ditunda</option>
+          </select>
+        </div>
+        <div id="proyekGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;"></div>
+      </div>
+
+      <!-- LAPORAN -->
+      <div class="page" id="page-laporan">
+        <div class="grid3" style="margin-bottom:24px">
+          <div class="card" style="cursor:pointer" onclick="genReport('masuk')">
+            <div style="padding:24px;text-align:center">
+              <div style="font-size:36px;margin-bottom:12px">📥</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px">Laporan Barang Masuk</div>
+              <div style="font-size:12px;color:var(--text3)">Export data penerimaan material</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="genReport('keluar')">
+            <div style="padding:24px;text-align:center">
+              <div style="font-size:36px;margin-bottom:12px">📤</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px">Laporan Barang Keluar</div>
+              <div style="font-size:12px;color:var(--text3)">Export data pengeluaran per proyek</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="genReport('stok')">
+            <div style="padding:24px;text-align:center">
+              <div style="font-size:36px;margin-bottom:12px">📊</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px">Laporan Stok</div>
+              <div style="font-size:12px;color:var(--text3)">Status stok semua material</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Preview Laporan</div>
+          </div>
+          <div style="padding:24px" id="reportPreview">
+            <div class="empty"><div class="ico">📋</div>Klik kartu laporan di atas untuk melihat preview</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS (admin only) -->
+      <div class="page" id="page-users">
+        <div id="usersGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;"></div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ══════════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════════ -->
+
+<!-- Modal: Tambah Material -->
+<div class="modal-overlay" id="modalMaterial">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📦 Tambah Material Baru</div>
+      <button class="modal-close" onclick="closeModal('modalMaterial')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Material *</label>
+          <input type="text" id="mNama" placeholder="Misal: Cat Tembok Dulux 5L">
+        </div>
+        <div class="form-group">
+          <label>Kategori *</label>
+          <select id="mKategori">
+            <option>Cat & Finishing</option>
+            <option>Plafon & Partisi</option>
+            <option>Lantai & Keramik</option>
+            <option>Sanitasi & Plumbing</option>
+            <option>Elektrikal</option>
+            <option>Pintu & Jendela</option>
+            <option>Hardware & Aksesoris</option>
+            <option>Kayu & Profil</option>
+            <option>Besi & Baja</option>
+            <option>Lain-lain</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Satuan *</label>
+          <select id="mSatuan">
+            <option>Kaleng</option>
+            <option>Liter</option>
+            <option>Kg</option>
+            <option>Pcs</option>
+            <option>Roll</option>
+            <option>Lembar</option>
+            <option>Set</option>
+            <option>Box</option>
+            <option>Meter</option>
+            <option>M²</option>
+            <option>Lonjor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lokasi Rak</label>
+          <input type="text" id="mLokasi" placeholder="Misal: Rak A-3">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Stok Awal</label>
+          <input type="number" id="mStok" placeholder="0" value="0">
+        </div>
+        <div class="form-group">
+          <label>Minimum Stok</label>
+          <input type="number" id="mMinStok" placeholder="5" value="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Deskripsi / Keterangan</label>
+        <textarea id="mDesc" placeholder="Spesifikasi atau keterangan tambahan..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('modalMaterial')">Batal</button>
+      <button class="btn-sm btn-gold" onclick="saveMaterial()">Simpan Material</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Barang Masuk -->
+<div class="modal-overlay" id="modalMasuk">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📥 Input Barang Masuk</div>
+      <button class="modal-close" onclick="closeModal('modalMasuk')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Tipe Penerimaan *</label>
+        <div class="radio-group" id="masukTipeGroup">
+          <div class="radio-opt selected" onclick="selectRadio(this,'masukTipe','Pembelian')">
+            <input type="radio" name="masukTipe" value="Pembelian" checked>
+            <div class="radio-dot"></div>
+            🛒 Pembelian Baru
+          </div>
+          <div class="radio-opt" onclick="selectRadio(this,'masukTipe','Sisa Proyek')">
+            <input type="radio" name="masukTipe" value="Sisa Proyek">
+            <div class="radio-dot"></div>
+            ♻️ Sisa Proyek
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Material *</label>
+          <select id="masukMaterial"></select>
+        </div>
+        <div class="form-group">
+          <label>Jumlah *</label>
+          <input type="number" id="masukJumlah" placeholder="0" value="">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tanggal *</label>
+          <input type="date" id="masukTanggal">
+        </div>
+        <div class="form-group" id="masukPOGroup">
+          <label>No. PO / Referensi</label>
+          <input type="text" id="masukPO" placeholder="PO-2024-001">
+        </div>
+      </div>
+      <div class="form-group" id="masukSupplierGroup">
+        <label>Supplier</label>
+        <input type="text" id="masukSupplier" placeholder="Nama supplier...">
+      </div>
+      <div class="form-group" id="masukProyekGroup" style="display:none">
+        <label>Dari Proyek *</label>
+        <select id="masukProyek"></select>
+      </div>
+      <div class="form-group" id="masukTukangGroup" style="display:none">
+        <label>Tukang / Pekerja</label>
+        <input type="text" id="masukTukang" placeholder="Nama tukang yang mengembalikan...">
+      </div>
+      <div class="form-group">
+        <label>Catatan</label>
+        <textarea id="masukCatatan" placeholder="Keterangan tambahan..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('modalMasuk')">Batal</button>
+      <button class="btn-sm btn-gold" onclick="saveMasuk()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Barang Keluar -->
+<div class="modal-overlay" id="modalKeluar">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📤 Input Barang Keluar</div>
+      <button class="modal-close" onclick="closeModal('modalKeluar')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Material *</label>
+          <select id="keluarMaterial"></select>
+        </div>
+        <div class="form-group">
+          <label>Jumlah *</label>
+          <input type="number" id="keluarJumlah" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tanggal *</label>
+          <input type="date" id="keluarTanggal">
+        </div>
+        <div class="form-group">
+          <label>Proyek Tujuan *</label>
+          <select id="keluarProyek"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Nama Tukang / Pekerja *</label>
+        <input type="text" id="keluarTukang" placeholder="Nama tukang yang mengambil material...">
+      </div>
+      <div class="form-group">
+        <label>Catatan</label>
+        <textarea id="keluarCatatan" placeholder="Keperluan material, keterangan tambahan..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('modalKeluar')">Batal</button>
+      <button class="btn-sm btn-gold" onclick="saveKeluar()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Proyek -->
+<div class="modal-overlay" id="modalProyek">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🏗️ Tambah Proyek Baru</div>
+      <button class="modal-close" onclick="closeModal('modalProyek')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Proyek *</label>
+          <input type="text" id="pNama" placeholder="Misal: Renovasi Villa Sentul">
+        </div>
+        <div class="form-group">
+          <label>Kode Proyek</label>
+          <input type="text" id="pKode" placeholder="PRJ-2024-001">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lokasi</label>
+        <input type="text" id="pLokasi" placeholder="Alamat atau lokasi proyek...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>PIC / Manajer Proyek</label>
+          <input type="text" id="pPIC" placeholder="Nama penanggung jawab...">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="pStatus">
+            <option>Aktif</option>
+            <option>Ditunda</option>
+            <option>Selesai</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tanggal Mulai</label>
+          <input type="date" id="pMulai">
+        </div>
+        <div class="form-group">
+          <label>Target Selesai</label>
+          <input type="date" id="pSelesai">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Deskripsi</label>
+        <textarea id="pDesc" placeholder="Deskripsi singkat proyek..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('modalProyek')">Batal</button>
+      <button class="btn-sm btn-gold" onclick="saveProyek()">Simpan Proyek</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+// ─── DATA ───────────────────────────────────────
+let currentUser = null;
+let txCounter = 1000;
+
+const ROLES = {
+  admin:   { label:'Administrator',    color:'#c9a84c', nav:['dashboard','stok','masuk','keluar','proyek','laporan','users'] },
+  gudang:  { label:'Kepala Gudang',    color:'#3ecf8e', nav:['dashboard','stok','masuk','keluar','proyek','laporan'] },
+  staff:   { label:'Staff Gudang',     color:'#5b9cf6', nav:['dashboard','stok','masuk','keluar'] },
+  project: { label:'Manajer Proyek',   color:'#f8a14b', nav:['dashboard','stok','keluar','proyek','laporan'] },
+  viewer:  { label:'Viewer',           color:'#a78bfa', nav:['dashboard','stok','laporan'] },
+};
+
+const NAV_ITEMS = [
+  { id:'dashboard', icon:'📊', label:'Dashboard' },
+  { id:'stok',      icon:'📦', label:'Stok Material' },
+  { id:'masuk',     icon:'📥', label:'Barang Masuk' },
+  { id:'keluar',    icon:'📤', label:'Barang Keluar' },
+  { id:'proyek',    icon:'🏗️', label:'Daftar Proyek' },
+  { id:'laporan',   icon:'📋', label:'Laporan' },
+  { id:'users',     icon:'👥', label:'Manajemen User' },
+];
+
+// Sample data
+let materials = [
+  { id:1, barcode:'AFG-0001', nama:'Cat Tembok Dulux 5L Putih', kategori:'Cat & Finishing', satuan:'Kaleng', stok:24, minStok:10, lokasi:'Rak A-1', desc:'Cat tembok interior putih' },
+  { id:2, barcode:'AFG-0002', nama:'Cat Kayu Avian 1L Coklat', kategori:'Cat & Finishing', satuan:'Kaleng', stok:8, minStok:5, lokasi:'Rak A-2', desc:'' },
+  { id:3, barcode:'AFG-0003', nama:'Gypsum Board 9mm 120x240', kategori:'Plafon & Partisi', satuan:'Lembar', stok:3, minStok:20, lokasi:'Rak B-1', desc:'Gypsum plafon standar' },
+  { id:4, barcode:'AFG-0004', nama:'Keramik Granit 60x60 Cream', kategori:'Lantai & Keramik', satuan:'M²', stok:45, minStok:15, lokasi:'Rak C-1', desc:'Granit polished cream' },
+  { id:5, barcode:'AFG-0005', nama:'Engsel Pintu Stainless 4"', kategori:'Hardware & Aksesoris', satuan:'Pcs', stok:0, minStok:20, lokasi:'Rak D-2', desc:'Engsel SS 201 4 inci' },
+  { id:6, barcode:'AFG-0006', nama:'Handle Pintu Lever Chrome', kategori:'Hardware & Aksesoris', satuan:'Set', stok:12, minStok:8, lokasi:'Rak D-3', desc:'' },
+  { id:7, barcode:'AFG-0007', nama:'Kabel NYM 2x2.5mm 50m', kategori:'Elektrikal', satuan:'Roll', stok:7, minStok:5, lokasi:'Rak E-1', desc:'' },
+  { id:8, barcode:'AFG-0008', nama:'Wallpaper Motif Batu Alam', kategori:'Cat & Finishing', satuan:'Roll', stok:2, minStok:8, lokasi:'Rak A-4', desc:'Wallpaper vinyl motif stone' },
+];
+
+let proyeks = [
+  { id:1, kode:'PRJ-2024-001', nama:'Renovasi Vila Puncak Sentul', lokasi:'Sentul, Bogor', pic:'Budi Santoso', status:'Aktif', mulai:'2024-10-01', selesai:'2025-01-31', desc:'Renovasi total villa 2 lantai' },
+  { id:2, kode:'PRJ-2024-002', nama:'Interior Kantor AF Jakarta', lokasi:'Sudirman, Jakarta', pic:'Rina Kurnia', status:'Aktif', mulai:'2024-11-15', selesai:'2025-02-28', desc:'Fit-out interior kantor 3 lantai' },
+  { id:3, kode:'PRJ-2023-015', nama:'Showroom AF Bekasi', lokasi:'Bekasi Barat', pic:'Deni Hermawan', status:'Selesai', mulai:'2023-06-01', selesai:'2023-12-31', desc:'Interior showroom furniture' },
+];
+
+let transMasuk = [
+  { id:'TM-1001', tanggal:'2025-01-15', tipe:'Pembelian', material:1, jumlah:20, supplier:'PT Maju Jaya', po:'PO-2025-001', proyek:null, tukang:'', catatan:'Pembelian rutin', user:'admin' },
+  { id:'TM-1002', tanggal:'2025-01-20', tipe:'Sisa Proyek', material:4, jumlah:5, supplier:'', po:'', proyek:3, tukang:'Pak Ahmad', catatan:'Sisa proyek showroom', user:'gudang' },
+];
+
+let transKeluar = [
+  { id:'TK-1001', tanggal:'2025-01-16', material:1, jumlah:8, proyek:1, tukang:'Pak Bejo', catatan:'Pengecatan lantai 1', user:'staff' },
+  { id:'TK-1002', tanggal:'2025-01-18', material:4, jumlah:20, proyek:2, tukang:'Pak Surya', catatan:'Lantai lobby kantor', user:'gudang' },
+];
+
+let matCounter = 9;
+let projCounter = 4;
+
+// ─── LOGIN ───────────────────────────────────────
+function doLogin() {
+  const role = document.getElementById('loginRole').value;
+  const user = document.getElementById('loginUser').value;
+  currentUser = { name: user, role };
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  buildSidebar();
+  updateUserInfo();
+  navigate('dashboard');
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('app').classList.remove('active');
+}
+
+function buildSidebar() {
+  const role = currentUser.role;
+  const allowed = ROLES[role].nav;
+  let html = '';
+  html += `<div class="nav-section">Menu Utama</div>`;
+  NAV_ITEMS.forEach(item => {
+    if (!allowed.includes(item.id)) return;
+    html += `<div class="nav-item" id="nav-${item.id}" onclick="navigate('${item.id}')">
+      <span class="nav-icon">${item.icon}</span>${item.label}
+    </div>`;
+  });
+  document.getElementById('sideNav').innerHTML = html;
+}
+
+function updateUserInfo() {
+  const r = ROLES[currentUser.role];
+  document.getElementById('sideUserName').textContent = currentUser.name;
+  document.getElementById('sideUserRole').textContent = r.label;
+  document.getElementById('sideUserAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+}
+
+// ─── NAVIGATION ─────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('nav-'+page);
+  if (nav) nav.classList.add('active');
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const pg = document.getElementById('page-'+page);
+  if (pg) pg.classList.add('active');
+
+  const titles = { dashboard:'Dashboard', stok:'Stok Material', masuk:'Barang Masuk', keluar:'Barang Keluar', proyek:'Daftar Proyek', laporan:'Laporan', users:'Manajemen User' };
+  document.getElementById('topbarTitle').textContent = titles[page] || page;
+
+  buildTopbarActions(page);
+
+  // render
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'stok') renderStok();
+  if (page === 'masuk') renderMasuk();
+  if (page === 'keluar') renderKeluar();
+  if (page === 'proyek') renderProyek();
+  if (page === 'users') renderUsers();
+}
+
+function buildTopbarActions(page) {
+  const role = currentUser.role;
+  const canWrite = ['admin','gudang','staff'].includes(role);
+  const canAdmin = role === 'admin';
+  const canProj = ['admin','gudang','project'].includes(role);
+
+  let html = '';
+  if (page === 'stok' && canWrite)
+    html += `<button class="btn-sm btn-gold" onclick="openModal('modalMaterial')">+ Tambah Material</button>`;
+  if (page === 'masuk' && canWrite)
+    html += `<button class="btn-sm btn-gold" onclick="openModalMasuk()">+ Input Masuk</button>`;
+  if (page === 'keluar' && canWrite)
+    html += `<button class="btn-sm btn-gold" onclick="openModalKeluar()">+ Input Keluar</button>`;
+  if (page === 'proyek' && canProj)
+    html += `<button class="btn-sm btn-gold" onclick="openModal('modalProyek')">+ Tambah Proyek</button>`;
+  if (page === 'users' && canAdmin)
+    html += `<button class="btn-sm btn-gold" onclick="alert('Fitur tambah user dapat diintegrasikan dengan backend.')">+ Tambah User</button>`;
+
+  document.getElementById('topbarActions').innerHTML = html;
+}
+
+// ─── RENDER: DASHBOARD ──────────────────────────
+function renderDashboard() {
+  const low = materials.filter(m => m.stok <= m.minStok && m.stok > 0);
+  const empty = materials.filter(m => m.stok === 0);
+  const ok = materials.filter(m => m.stok > m.minStok);
+  const aktif = proyeks.filter(p => p.status === 'Aktif');
+
+  document.getElementById('statTotal').textContent = materials.length;
+  document.getElementById('statOk').textContent = ok.length;
+  document.getElementById('statLow').textContent = low.length + empty.length;
+  document.getElementById('statProj').textContent = aktif.length;
+
+  // activity
+  const allTx = [
+    ...transMasuk.map(t => ({ ...t, type:'masuk' })),
+    ...transKeluar.map(t => ({ ...t, type:'keluar' })),
+  ].sort((a,b) => b.tanggal.localeCompare(a.tanggal)).slice(0,5);
+
+  const actEl = document.getElementById('dashActivity');
+  if (!allTx.length) {
+    actEl.innerHTML = `<div class="empty"><div class="ico">📋</div>Belum ada transaksi</div>`;
+  } else {
+    actEl.innerHTML = allTx.map(t => {
+      const mat = materials.find(m => m.id === t.material);
+      const icon = t.type === 'masuk' ? '📥' : '📤';
+      const color = t.type === 'masuk' ? 'var(--green-dim)' : 'var(--red-dim)';
+      const label = t.type === 'masuk' ? `+${t.jumlah} ${mat?.satuan||''}` : `-${t.jumlah} ${mat?.satuan||''}`;
+      return `<div class="activity-item">
+        <div class="activity-dot" style="background:${color}">${icon}</div>
+        <div class="activity-info">
+          <div class="title">${mat?.nama || '-'}</div>
+          <div class="meta">${label} &nbsp;·&nbsp; ${t.tanggal}</div>
+        </div>
+        <div class="activity-time">${t.id}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // projects
+  const projEl = document.getElementById('dashProjects');
+  projEl.innerHTML = proyeks.map(p => {
+    const color = p.status === 'Aktif' ? 'var(--green)' : p.status === 'Selesai' ? 'var(--blue)' : 'var(--orange)';
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px">
+      <div style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></div>
+      <div style="flex:1">
+        <div style="font-size:13.5px;font-weight:500">${p.nama}</div>
+        <div style="font-size:12px;color:var(--text3)">${p.kode} &middot; ${p.pic}</div>
+      </div>
+      <span class="badge ${p.status==='Aktif'?'badge-green':p.status==='Selesai'?'badge-blue':'badge-orange'}">${p.status}</span>
+    </div>`;
+  }).join('');
+
+  // low stock
+  const lowAll = [...low, ...empty];
+  const tbl = document.getElementById('dashLowTable');
+  if (!lowAll.length) {
+    tbl.innerHTML = `<tr><td colspan="6" class="empty">Semua stok aman ✓</td></tr>`;
+  } else {
+    tbl.innerHTML = lowAll.map(m => {
+      const st = m.stok === 0 ? '<span class="badge badge-red">● Habis</span>' : '<span class="badge badge-orange">● Menipis</span>';
+      return `<tr>
+        <td>${barcodeDisplay(m.barcode)}</td>
+        <td><strong>${m.nama}</strong></td>
+        <td><span class="badge badge-blue">${m.kategori}</span></td>
+        <td style="font-weight:700;color:${m.stok===0?'var(--red)':'var(--orange)'}">${m.stok} ${m.satuan}</td>
+        <td class="text2">${m.minStok} ${m.satuan}</td>
+        <td>${st}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// ─── RENDER: STOK ───────────────────────────────
+let stokFiltered = [...materials];
+
+function renderStok(data) {
+  const d = data || materials;
+  stokFiltered = d;
+  document.getElementById('stokCount').textContent = `${d.length} material`;
+
+  // build kategori filter
+  const kats = [...new Set(materials.map(m => m.kategori))];
+  const katSel = document.getElementById('stokKatFilter');
+  katSel.innerHTML = `<option value="">Semua Kategori</option>` + kats.map(k => `<option>${k}</option>`).join('');
+
+  const tbl = document.getElementById('stokTable');
+  if (!d.length) { tbl.innerHTML = `<tr><td colspan="9" class="empty">Tidak ada material</td></tr>`; return; }
+  tbl.innerHTML = d.map(m => {
+    const pct = Math.min(100, (m.stok / (m.minStok * 3)) * 100);
+    const color = m.stok === 0 ? 'var(--red)' : m.stok <= m.minStok ? 'var(--orange)' : 'var(--green)';
+    const badge = m.stok === 0 ? '<span class="badge badge-red">Habis</span>' : m.stok <= m.minStok ? '<span class="badge badge-orange">Menipis</span>' : '<span class="badge badge-green">Aman</span>';
+    const canEdit = ['admin','gudang'].includes(currentUser.role);
+    return `<tr>
+      <td>${barcodeDisplay(m.barcode)}</td>
+      <td><strong>${m.nama}</strong>${m.desc?`<div style="font-size:11px;color:var(--text3)">${m.desc}</div>`:''}</td>
+      <td><span class="badge badge-blue" style="font-size:10px">${m.kategori}</span></td>
+      <td class="mono">${m.satuan}</td>
+      <td>
+        <div style="font-weight:700;color:${color}">${m.stok}</div>
+        <div class="stock-bar-wrap"><div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${pct}%;background:${color}"></div></div></div>
+      </td>
+      <td class="mono">${m.minStok}</td>
+      <td style="font-size:12px;color:var(--text3)">${m.lokasi||'—'}</td>
+      <td>${badge}</td>
+      <td>
+        ${canEdit ? `<button class="btn-sm btn-outline" style="padding:5px 10px;font-size:11px" onclick="editMaterial(${m.id})">Edit</button>` : '—'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterStok(q) {
+  const filtered = materials.filter(m =>
+    m.nama.toLowerCase().includes(q.toLowerCase()) ||
+    m.barcode.toLowerCase().includes(q.toLowerCase()) ||
+    m.kategori.toLowerCase().includes(q.toLowerCase())
+  );
+  renderStok(filtered);
+}
+
+function filterStokKategori(kat) {
+  const filtered = kat ? materials.filter(m => m.kategori === kat) : materials;
+  renderStok(filtered);
+}
+
+function filterStokStatus(st) {
+  if (!st) { renderStok(); return; }
+  const filtered = materials.filter(m => {
+    if (st === 'ok') return m.stok > m.minStok;
+    if (st === 'low') return m.stok > 0 && m.stok <= m.minStok;
+    if (st === 'empty') return m.stok === 0;
+    return true;
+  });
+  renderStok(filtered);
+}
+
+// ─── RENDER: MASUK ──────────────────────────────
+function renderMasuk(data) {
+  const d = data || transMasuk;
+  const tbl = document.getElementById('masukTable');
+  if (!d.length) { tbl.innerHTML = `<tr><td colspan="9" class="empty">Belum ada data</td></tr>`; return; }
+  tbl.innerHTML = d.map(t => {
+    const mat = materials.find(m => m.id === t.material);
+    const proj = t.proyek ? proyeks.find(p => p.id === t.proyek) : null;
+    const badge = t.tipe === 'Pembelian' ? '<span class="badge badge-green">🛒 Pembelian</span>' : '<span class="badge badge-purple">♻️ Sisa Proyek</span>';
+    return `<tr>
+      <td class="mono">${t.id}</td>
+      <td>${t.tanggal}</td>
+      <td>${badge}</td>
+      <td><strong>${mat?.nama||'—'}</strong></td>
+      <td><strong style="color:var(--green)">+${t.jumlah}</strong> <small>${mat?.satuan||''}</small></td>
+      <td>${t.supplier || proj?.nama || '—'}</td>
+      <td class="mono" style="font-size:11px">${t.po || '—'}</td>
+      <td style="font-size:12px;color:var(--text3)">${t.user}</td>
+      <td style="font-size:12px;color:var(--text3)">${t.catatan||'—'}</td>
+    </tr>`;
+  }).join('');
+
+  // subtables
+  const beli = transMasuk.filter(t => t.tipe === 'Pembelian');
+  const sisa = transMasuk.filter(t => t.tipe === 'Sisa Proyek');
+  document.getElementById('masukBeliTable').innerHTML = beli.map(t => {
+    const mat = materials.find(m => m.id === t.material);
+    return `<tr><td>${t.tanggal}</td><td>${mat?.nama||'—'}</td><td style="color:var(--green)">+${t.jumlah} ${mat?.satuan||''}</td><td>${t.supplier||'—'}</td><td class="mono">${t.po||'—'}</td><td style="font-size:12px;color:var(--text3)">${t.user}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">Belum ada data</td></tr>`;
+  document.getElementById('masukSisaTable').innerHTML = sisa.map(t => {
+    const mat = materials.find(m => m.id === t.material);
+    const proj = t.proyek ? proyeks.find(p => p.id === t.proyek) : null;
+    return `<tr><td>${t.tanggal}</td><td>${mat?.nama||'—'}</td><td style="color:var(--green)">+${t.jumlah} ${mat?.satuan||''}</td><td>${proj?.nama||'—'}</td><td>${t.tukang||'—'}</td><td style="font-size:12px;color:var(--text3)">${t.user}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">Belum ada data</td></tr>`;
+}
+
+function filterMasuk(q) {
+  const filtered = transMasuk.filter(t => {
+    const mat = materials.find(m => m.id === t.material);
+    return (mat?.nama||'').toLowerCase().includes(q.toLowerCase()) ||
+      (t.supplier||'').toLowerCase().includes(q.toLowerCase()) ||
+      (t.po||'').toLowerCase().includes(q.toLowerCase());
+  });
+  renderMasuk(filtered);
+}
+
+function filterMasukTipe(tipe) {
+  const filtered = tipe ? transMasuk.filter(t => t.tipe === tipe) : transMasuk;
+  renderMasuk(filtered);
+}
+
+// ─── RENDER: KELUAR ─────────────────────────────
+function renderKeluar(data) {
+  const d = data || transKeluar;
+
+  // proyek filter
+  const kSel = document.getElementById('keluarProjFilter');
+  kSel.innerHTML = `<option value="">Semua Proyek</option>` + proyeks.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+
+  const tbl = document.getElementById('keluarTable');
+  if (!d.length) { tbl.innerHTML = `<tr><td colspan="8" class="empty">Belum ada data</td></tr>`; return; }
+  tbl.innerHTML = d.map(t => {
+    const mat = materials.find(m => m.id === t.material);
+    const proj = proyeks.find(p => p.id === t.proyek);
+    return `<tr>
+      <td class="mono">${t.id}</td>
+      <td>${t.tanggal}</td>
+      <td><strong>${mat?.nama||'—'}</strong></td>
+      <td><strong style="color:var(--red)">-${t.jumlah}</strong> <small>${mat?.satuan||''}</small></td>
+      <td><span class="badge badge-blue">${proj?.nama||'—'}</span></td>
+      <td>👷 ${t.tukang}</td>
+      <td style="font-size:12px;color:var(--text3)">${t.user}</td>
+      <td style="font-size:12px;color:var(--text3)">${t.catatan||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterKeluar(q) {
+  const filtered = transKeluar.filter(t => {
+    const mat = materials.find(m => m.id === t.material);
+    const proj = proyeks.find(p => p.id === t.proyek);
+    return (mat?.nama||'').toLowerCase().includes(q.toLowerCase()) ||
+      (proj?.nama||'').toLowerCase().includes(q.toLowerCase()) ||
+      (t.tukang||'').toLowerCase().includes(q.toLowerCase());
+  });
+  renderKeluar(filtered);
+}
+
+function filterKeluarProj(projId) {
+  const filtered = projId ? transKeluar.filter(t => t.proyek == projId) : transKeluar;
+  renderKeluar(filtered);
+}
+
+// ─── RENDER: PROYEK ─────────────────────────────
+function renderProyek(data) {
+  const d = data || proyeks;
+  const grid = document.getElementById('proyekGrid');
+  if (!d.length) { grid.innerHTML = `<div class="empty"><div class="ico">🏗️</div>Belum ada proyek</div>`; return; }
+  grid.innerHTML = d.map(p => {
+    const statusColor = p.status === 'Aktif' ? 'var(--green)' : p.status === 'Selesai' ? 'var(--blue)' : 'var(--orange)';
+    const badge = p.status === 'Aktif' ? 'badge-green' : p.status === 'Selesai' ? 'badge-blue' : 'badge-orange';
+    const pUsage = transKeluar.filter(t => t.proyek === p.id).length;
+    return `<div class="card" style="transition:border-color .2s" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="padding:20px 22px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+          <div>
+            <div class="mono" style="color:var(--gold);margin-bottom:4px;font-size:11px">${p.kode}</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px">${p.nama}</div>
+          </div>
+          <span class="badge ${badge}">${p.status}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text3);margin-bottom:12px">📍 ${p.lokasi}</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:6px">👤 PIC: <strong>${p.pic}</strong></div>
+        ${p.desc ? `<div style="font-size:12px;color:var(--text3);margin-bottom:12px">${p.desc}</div>` : ''}
+        <div class="divider" style="margin:12px 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3)">
+          <span>📅 ${p.mulai} → ${p.selesai}</span>
+          <span>📤 ${pUsage} transaksi keluar</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterProyek(q) {
+  const filtered = proyeks.filter(p =>
+    p.nama.toLowerCase().includes(q.toLowerCase()) ||
+    p.lokasi.toLowerCase().includes(q.toLowerCase()) ||
+    p.pic.toLowerCase().includes(q.toLowerCase()) ||
+    p.kode.toLowerCase().includes(q.toLowerCase())
+  );
+  renderProyek(filtered);
+}
+
+function filterProyekStatus(st) {
+  const filtered = st ? proyeks.filter(p => p.status === st) : proyeks;
+  renderProyek(filtered);
+}
+
+// ─── RENDER: USERS ──────────────────────────────
+const sampleUsers = [
+  { name:'Andi Firmansyah', role:'admin', email:'andi@afgroup.co.id', avatar:'A' },
+  { name:'Rudi Hartono', role:'gudang', email:'rudi@afgroup.co.id', avatar:'R' },
+  { name:'Siti Aminah', role:'staff', email:'siti@afgroup.co.id', avatar:'S' },
+  { name:'Dewi Rahayu', role:'project', email:'dewi@afgroup.co.id', avatar:'D' },
+  { name:'Fajar Nugroho', role:'viewer', email:'fajar@afgroup.co.id', avatar:'F' },
+];
+
+function renderUsers() {
+  if (currentUser.role !== 'admin') {
+    document.getElementById('usersGrid').innerHTML = `<div class="access-denied"><div class="icon">🔒</div><h3>Akses Ditolak</h3><p>Hanya Administrator yang dapat melihat halaman ini.</p></div>`;
+    return;
+  }
+  document.getElementById('usersGrid').innerHTML = sampleUsers.map(u => {
+    const r = ROLES[u.role];
+    return `<div class="user-card">
+      <div class="user-card-avatar" style="background:linear-gradient(135deg,${r.color},#333)">${u.avatar}</div>
+      <div class="user-card-info">
+        <div class="name">${u.name}</div>
+        <div class="role" style="color:${r.color}">${r.label}</div>
+        <div class="email">${u.email}</div>
+      </div>
+      <div class="user-card-actions">
+        <button class="btn-sm btn-outline" style="padding:6px 10px;font-size:11px" onclick="alert('Edit user: ${u.name}')">Edit</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── LAPORAN ────────────────────────────────────
+function genReport(type) {
+  const el = document.getElementById('reportPreview');
+  const now = new Date().toLocaleDateString('id-ID',{year:'numeric',month:'long',day:'numeric'});
+
+  if (type === 'stok') {
+    el.innerHTML = `
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px">Laporan Status Stok Material</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:20px">AF GROUP · Dicetak: ${now}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Barcode</th><th>Nama Material</th><th>Kategori</th><th>Satuan</th><th>Stok</th><th>Min Stok</th><th>Lokasi</th><th>Status</th></tr></thead>
+        <tbody>${materials.map(m => {
+          const st = m.stok === 0 ? '<span class="badge badge-red">Habis</span>' : m.stok <= m.minStok ? '<span class="badge badge-orange">Menipis</span>' : '<span class="badge badge-green">Aman</span>';
+          return `<tr><td class="mono" style="font-size:11px">${m.barcode}</td><td>${m.nama}</td><td>${m.kategori}</td><td>${m.satuan}</td><td>${m.stok}</td><td>${m.minStok}</td><td>${m.lokasi||'—'}</td><td>${st}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+  } else if (type === 'masuk') {
+    el.innerHTML = `
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px">Laporan Barang Masuk</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:20px">AF GROUP · Dicetak: ${now}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Tipe</th><th>Material</th><th>Jumlah</th><th>Supplier/Proyek</th><th>No.PO</th></tr></thead>
+        <tbody>${transMasuk.map(t => {
+          const mat = materials.find(m => m.id === t.material);
+          const proj = t.proyek ? proyeks.find(p => p.id === t.proyek) : null;
+          return `<tr><td class="mono">${t.id}</td><td>${t.tanggal}</td><td>${t.tipe}</td><td>${mat?.nama||'—'}</td><td>+${t.jumlah} ${mat?.satuan||''}</td><td>${t.supplier||proj?.nama||'—'}</td><td class="mono">${t.po||'—'}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+  } else {
+    el.innerHTML = `
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px">Laporan Barang Keluar</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:20px">AF GROUP · Dicetak: ${now}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Material</th><th>Jumlah</th><th>Proyek</th><th>Tukang</th><th>Dicatat Oleh</th></tr></thead>
+        <tbody>${transKeluar.map(t => {
+          const mat = materials.find(m => m.id === t.material);
+          const proj = proyeks.find(p => p.id === t.proyek);
+          return `<tr><td class="mono">${t.id}</td><td>${t.tanggal}</td><td>${mat?.nama||'—'}</td><td style="color:var(--red)">-${t.jumlah} ${mat?.satuan||''}</td><td>${proj?.nama||'—'}</td><td>${t.tukang}</td><td>${t.user}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+  }
+}
+
+// ─── MODALS ─────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openModalMasuk() {
+  // populate selects
+  const matSel = document.getElementById('masukMaterial');
+  matSel.innerHTML = materials.map(m => `<option value="${m.id}">${m.nama} (Stok: ${m.stok} ${m.satuan})</option>`).join('');
+  const projSel = document.getElementById('masukProyek');
+  projSel.innerHTML = proyeks.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  document.getElementById('masukTanggal').value = new Date().toISOString().split('T')[0];
+  // reset to pembelian
+  document.querySelectorAll('#masukTipeGroup .radio-opt').forEach((el,i) => el.classList.toggle('selected',i===0));
+  document.getElementById('masukSupplierGroup').style.display = '';
+  document.getElementById('masukPOGroup').style.display = '';
+  document.getElementById('masukProyekGroup').style.display = 'none';
+  document.getElementById('masukTukangGroup').style.display = 'none';
+  openModal('modalMasuk');
+}
+
+function openModalKeluar() {
+  const matSel = document.getElementById('keluarMaterial');
+  matSel.innerHTML = materials.map(m => `<option value="${m.id}">${m.nama} (Stok: ${m.stok} ${m.satuan})</option>`).join('');
+  const projSel = document.getElementById('keluarProyek');
+  projSel.innerHTML = proyeks.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  document.getElementById('keluarTanggal').value = new Date().toISOString().split('T')[0];
+  openModal('modalKeluar');
+}
+
+function selectRadio(el, name, value) {
+  el.closest('.radio-group').querySelectorAll('.radio-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  // toggle fields
+  if (name === 'masukTipe') {
+    if (value === 'Sisa Proyek') {
+      document.getElementById('masukSupplierGroup').style.display = 'none';
+      document.getElementById('masukPOGroup').style.display = 'none';
+      document.getElementById('masukProyekGroup').style.display = '';
+      document.getElementById('masukTukangGroup').style.display = '';
+    } else {
+      document.getElementById('masukSupplierGroup').style.display = '';
+      document.getElementById('masukPOGroup').style.display = '';
+      document.getElementById('masukProyekGroup').style.display = 'none';
+      document.getElementById('masukTukangGroup').style.display = 'none';
+    }
+  }
+}
+
+function saveMaterial() {
+  const nama = document.getElementById('mNama').value.trim();
+  if (!nama) { alert('Nama material wajib diisi!'); return; }
+  const mat = {
+    id: matCounter++,
+    barcode: 'AFG-' + String(matCounter).padStart(4,'0'),
+    nama,
+    kategori: document.getElementById('mKategori').value,
+    satuan: document.getElementById('mSatuan').value,
+    lokasi: document.getElementById('mLokasi').value,
+    stok: parseInt(document.getElementById('mStok').value)||0,
+    minStok: parseInt(document.getElementById('mMinStok').value)||5,
+    desc: document.getElementById('mDesc').value,
+  };
+  materials.push(mat);
+  closeModal('modalMaterial');
+  renderStok();
+  renderDashboard();
+  document.getElementById('mNama').value='';
+}
+
+function saveMasuk() {
+  const tipe = document.querySelector('#masukTipeGroup .radio-opt.selected')?.textContent.trim().replace(/^[^\s]+\s/,'').trim();
+  const isSisa = tipe && tipe.includes('Sisa');
+  const matId = parseInt(document.getElementById('masukMaterial').value);
+  const jumlah = parseInt(document.getElementById('masukJumlah').value);
+  if (!jumlah || jumlah <= 0) { alert('Jumlah harus diisi!'); return; }
+  const tx = {
+    id: 'TM-' + (++txCounter),
+    tanggal: document.getElementById('masukTanggal').value,
+    tipe: isSisa ? 'Sisa Proyek' : 'Pembelian',
+    material: matId,
+    jumlah,
+    supplier: isSisa ? '' : document.getElementById('masukSupplier').value,
+    po: isSisa ? '' : document.getElementById('masukPO').value,
+    proyek: isSisa ? parseInt(document.getElementById('masukProyek').value) : null,
+    tukang: isSisa ? document.getElementById('masukTukang').value : '',
+    catatan: document.getElementById('masukCatatan').value,
+    user: currentUser.name,
+  };
+  transMasuk.push(tx);
+  const mat = materials.find(m => m.id === matId);
+  if (mat) mat.stok += jumlah;
+  closeModal('modalMasuk');
+  renderMasuk();
+  renderDashboard();
+}
+
+function saveKeluar() {
+  const matId = parseInt(document.getElementById('keluarMaterial').value);
+  const jumlah = parseInt(document.getElementById('keluarJumlah').value);
+  const tukang = document.getElementById('keluarTukang').value.trim();
+  if (!jumlah || jumlah <= 0) { alert('Jumlah harus diisi!'); return; }
+  if (!tukang) { alert('Nama tukang harus diisi!'); return; }
+  const mat = materials.find(m => m.id === matId);
+  if (mat && mat.stok < jumlah) { alert(`Stok tidak cukup! Stok tersedia: ${mat.stok} ${mat.satuan}`); return; }
+  const tx = {
+    id: 'TK-' + (++txCounter),
+    tanggal: document.getElementById('keluarTanggal').value,
+    material: matId,
+    jumlah,
+    proyek: parseInt(document.getElementById('keluarProyek').value),
+    tukang,
+    catatan: document.getElementById('keluarCatatan').value,
+    user: currentUser.name,
+  };
+  transKeluar.push(tx);
+  if (mat) mat.stok -= jumlah;
+  closeModal('modalKeluar');
+  renderKeluar();
+  renderDashboard();
+}
+
+function saveProyek() {
+  const nama = document.getElementById('pNama').value.trim();
+  if (!nama) { alert('Nama proyek wajib diisi!'); return; }
+  const kode = document.getElementById('pKode').value || 'PRJ-' + Date.now().toString().slice(-6);
+  const proj = {
+    id: projCounter++,
+    kode, nama,
+    lokasi: document.getElementById('pLokasi').value,
+    pic: document.getElementById('pPIC').value,
+    status: document.getElementById('pStatus').value,
+    mulai: document.getElementById('pMulai').value,
+    selesai: document.getElementById('pSelesai').value,
+    desc: document.getElementById('pDesc').value,
+  };
+  proyeks.push(proj);
+  closeModal('modalProyek');
+  renderProyek();
+  renderDashboard();
+  document.getElementById('pNama').value='';
+  document.getElementById('pKode').value='';
+}
+
+function editMaterial(id) {
+  const mat = materials.find(m => m.id === id);
+  if (!mat) return;
+  document.getElementById('mNama').value = mat.nama;
+  document.getElementById('mKategori').value = mat.kategori;
+  document.getElementById('mSatuan').value = mat.satuan;
+  document.getElementById('mLokasi').value = mat.lokasi;
+  document.getElementById('mStok').value = mat.stok;
+  document.getElementById('mMinStok').value = mat.minStok;
+  document.getElementById('mDesc').value = mat.desc;
+  openModal('modalMaterial');
+}
+
+// ─── TABS ────────────────────────────────────────
+function switchTab(containerId, tabId, btn) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.tab-pane').forEach(p => p.style.display='none');
+  const tgt = document.getElementById(tabId);
+  if (tgt) tgt.style.display='';
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── BARCODE DISPLAY ────────────────────────────
+function barcodeDisplay(code) {
+  const heights = [28,20,28,16,28,22,28,18,28,24,20,28,16,28,22,28,18,24,28,20];
+  const bars = heights.map(h => `<div class="bar" style="height:${h}px"></div>`).join('');
+  return `<div style="display:flex;flex-direction:column;align-items:flex-start">
+    <div class="barcode-display" title="${code}">
+      <div class="barcode-bars">${bars}</div>
+      <div class="barcode-num">${code}</div>
+    </div>
+  </div>`;
+}
+
+// close modal on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// init date
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('masukTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('keluarTanggal').value = new Date().toISOString().split('T')[0];
+});
+</script>
+</body>
+</html>
